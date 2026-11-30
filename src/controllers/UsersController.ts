@@ -5,11 +5,12 @@ import { PaginationServices } from '../services/PaginationServices';
 import * as yup from 'yup';
 import { Not } from 'typeorm';
 import bcrypt from 'bcryptjs';
+import { verifyToken } from '../middleweres/authMiddlewere';
 
 const router = express.Router();
 
 
-router.get('/', async (req: Request, res: Response) => {
+router.get('/',verifyToken, async (req: Request, res: Response) => {
     try {
         const userRepository = AppDataSource.getRepository(User);
         const page = Number(req.query.page) || 1;
@@ -23,7 +24,7 @@ router.get('/', async (req: Request, res: Response) => {
     }
 });
 
-router.get('/:id', async (req: Request, res: Response) => {
+router.get('/:id',verifyToken, async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const userRepository = AppDataSource.getRepository(User);
@@ -38,7 +39,7 @@ router.get('/:id', async (req: Request, res: Response) => {
     }
 });
 
-router.post('/', async (req: Request, res: Response) => {
+router.post('/',verifyToken, async (req: Request, res: Response) => {
     try {
         var data = req.body;
         const schema = yup.object().shape({
@@ -76,7 +77,7 @@ router.post('/', async (req: Request, res: Response) => {
 });
 
 // Alterar somente a senha: PUT /users/:id/password
-router.put('/:id/password', async (req: Request, res: Response) => {
+router.put('/:id/password',verifyToken, async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const data = req.body;
@@ -105,7 +106,7 @@ router.put('/:id/password', async (req: Request, res: Response) => {
     }
 });
 
-router.put('/:id', async (req: Request, res: Response) => {
+router.put('/:id',verifyToken, async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const data = req.body;
@@ -145,7 +146,7 @@ router.put('/:id', async (req: Request, res: Response) => {
     }
 });
 
-router.delete('/:id', async (req: Request, res: Response) => {
+router.delete('/:id',verifyToken, async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const userRepository = AppDataSource.getRepository(User);
