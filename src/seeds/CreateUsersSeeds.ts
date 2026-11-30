@@ -1,6 +1,7 @@
 import {DataSource} from "typeorm";
 import { User } from "../entity/Users";
 import { Situations } from "../entity/Situations";
+import bcrypt from "bcryptjs";
 
 export default class CreateUsersSeeds {
     public async run(dataSource: DataSource): Promise<void> {
@@ -24,14 +25,14 @@ export default class CreateUsersSeeds {
                 id: 1,
                 name: 'Ana',
                 email: 'ana@ana.com.br',
-                password: '123456',
+                password: await bcrypt.hash('123456', 10),
                 situation: situations,
             },
             {
                 id: 2,
                 name: 'Eduardo',
                 email: 'eduardo@eduardo.com.br',
-                password: '123456',
+                password: await bcrypt.hash('123456', 10),
                 situation: situations,
             }
         ];

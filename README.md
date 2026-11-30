@@ -72,3 +72,15 @@ npm i yup
 Permitir requisição externa
 npm i cors
 npm install --save-dev @types/cors
+
+------
+Converter slug automaticamente antes de salvar no banco de dados. 
+npm i slugify
+
+------
+Instalar módulo para criptografar a senha
+npm i --save bcryptjs
+
+-----
+Instalar os tipos de bcryptjs.
+npm i --save-dev @types/bcryptjs

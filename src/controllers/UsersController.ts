@@ -4,6 +4,7 @@ import { User } from '../entity/Users';
 import { PaginationServices } from '../services/PaginationServices';
 import * as yup from 'yup';
 import { Not } from 'typeorm';
+import bcrypt from 'bcryptjs';
 
 const router = express.Router();
 
@@ -56,6 +57,9 @@ router.post('/', async (req: Request, res: Response) => {
             res.status(400).json({ message: 'Já existe um usuário cadastrado com este email.' });
             return;
         }
+
+        data.password = await bcrypt.hash(data.password, 10);
+
         const newUser = userRepository.create(data);
         await userRepository.save(newUser);
         res.status(201).json({
@@ -68,6 +72,36 @@ router.post('/', async (req: Request, res: Response) => {
             return;
         }
         res.status(500).json({ message: 'Erro ao criar usuário.' });
+    }
+});
+
+// Alterar somente a senha: PUT /users/:id/password
+router.put('/:id/password', async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const data = req.body;
+        const schema = yup.object().shape({
+            password: yup.string().required('O campo password é obrigatório.').min(6, 'O campo password deve ter no mínimo 6 caracteres.'),
+        });
+        await schema.validate(data, { abortEarly: false });
+        const userRepository = AppDataSource.getRepository(User);
+        const user = await userRepository.findOneBy({ id: Number(id) });
+        if (!user) {
+            res.status(404).json({ message: 'Usuário não encontrado.' });
+            return;
+        }
+        // Criptografa a nova senha antes de salvar
+        user.password = await bcrypt.hash(data.password, 10);
+        await userRepository.save(user);
+        res.status(200).json({
+            message: 'Senha do usuário atualizada com sucesso.',
+        });
+    } catch (error) {
+        if (error instanceof yup.ValidationError) {
+            res.status(400).json({ message: error.errors });
+            return;
+        }
+        res.status(500).json({ message: 'Erro ao editar senha do usuário.' });
     }
 });
 
@@ -94,6 +128,8 @@ router.put('/:id', async (req: Request, res: Response) => {
             res.status(400).json({ message: 'Já existe um usuário cadastrado com este email.' });
             return;
         }
+        // A senha só pode ser alterada pela rota /users/:id/password
+        delete data.password;
         userRepository.merge(user, data);
         const updatedUser = await userRepository.save(user);
         res.status(200).json({
