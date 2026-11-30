@@ -23,6 +23,7 @@ import SituationsController from './controllers/SituationsController';
 import ProductSituationsController from './controllers/ProductSituationsController';
 import ProductCategoriesController from './controllers/ProductCategoriesController';
 import ProductsController from './controllers/ProductsController';
+import UsersController from './controllers/UsersController';
 
 app.use('/test-connection', TestConnectionController);
 app.use('/', AuthController);
@@ -30,6 +31,7 @@ app.use('/situations', SituationsController);
 app.use('/product-situations', ProductSituationsController);
 app.use('/product-categories', ProductCategoriesController);
 app.use('/products', ProductsController);
+app.use('/users', UsersController);
 
 // Só inicia o servidor depois que a conexão com o banco de dados estiver pronta
 AppDataSource.initialize().then(() => {

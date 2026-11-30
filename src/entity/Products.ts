@@ -10,6 +10,15 @@ export class Products {
     @Column()
     name!: string;
 
+    @Column({ unique: true })
+    slug!: string;
+
+    @Column("text")
+    description!: string;
+
+    @Column("decimal", { precision: 10, scale: 2 })
+    price!: number;
+
     // Colunas das chaves estrangeiras (permitem enviar só o id no POST/PUT)
     @Column()
     productSituationId!: number;
