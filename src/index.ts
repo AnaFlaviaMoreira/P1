@@ -1,13 +1,14 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import { AppDataSource } from './data-source';
-
+import cors from 'cors';
 dotenv.config();
 
 const app = express();
 
 app.set('json spaces', 2);
 app.use(express.json());
+app.use(cors());
 
 // Mostra no terminal cada requisição recebida e o status da resposta
 app.use((req, res, next) => {
@@ -16,13 +17,14 @@ app.use((req, res, next) => {
     });
     next();
 });
-
+import TestConnectionController from './controllers/TestConnectionController';
 import AuthController from './controllers/AuthController';
 import SituationsController from './controllers/SituationsController';
 import ProductSituationsController from './controllers/ProductSituationsController';
 import ProductCategoriesController from './controllers/ProductCategoriesController';
 import ProductsController from './controllers/ProductsController';
 
+app.use('/test-connection', TestConnectionController);
 app.use('/', AuthController);
 app.use('/situations', SituationsController);
 app.use('/product-situations', ProductSituationsController);
