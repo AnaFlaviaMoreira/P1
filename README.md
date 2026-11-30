@@ -84,3 +84,11 @@ npm i --save bcryptjs
 -----
 Instalar os tipos de bcryptjs.
 npm i --save-dev @types/bcryptjs
+
+-----
+Instalar dependência JWT para manipular autenticação.
+npm i jsonwebtoken 
+
+-----
+Instalar os tipos do jsonwebtoken.
+npm i --save-dev @types/jsonwebtoken
