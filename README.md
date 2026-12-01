@@ -56,6 +56,8 @@ npx typeorm migration:create src/migration/CreateUsersTable
 
 npx typeorm migration:create src/migration/AddPasswordToUsers
 
+npx typeorm migration:create src/migration/AddRecoverPasswordToUsers
+
 ---------
 Executar as migrations
 npx typeorm migration:run -d dist/data-source.js
