@@ -40,7 +40,7 @@ router.get('/', async (req: Request, res: Response) => {
 
         const limit = Number(req.query.limit) || 10;
 
-        const result = await PaginationServices.paginate(productRepository, page, limit, { id: "DESC" }, ["situation", "category"]);
+        const result = await PaginationServices.paginate(productRepository, page, limit, { id: "DESC" }, ["productSituation", "productCategory"]);
 
         res.status(200).json(result);
         return;
@@ -176,7 +176,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
 
         const productRepository = AppDataSource.getRepository(Products);
         const product = await productRepository.findOne({ 
-            relations: ['situation', 'category'],
+            relations: ['productSituation', 'productCategory'],
             where: { id: Number(id) }
         });
         if (!product) {

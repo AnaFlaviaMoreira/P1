@@ -1,0 +1,584 @@
+\documentclass[12pt,a4paper]{article}
+
+% ---------------------------------------------------------------
+% Pacotes
+% ---------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,left=3cm,right=2cm,top=3cm,bottom=2cm]{geometry}
+\usepackage{setspace}
+\usepackage{indentfirst}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{shapes.multipart,positioning}
+\usepackage[hidelinks]{hyperref}
+
+\onehalfspacing
+\setlength{\parindent}{1.25cm}
+\captionsetup{font=small,labelfont=bf}
+
+% Dados do trabalho (preencha instituição e cidade)
+\newcommand{\aluna}{Ana Flávia Moreira Souza}
+\newcommand{\disciplina}{ESN6 -- Desenvolvimento Web II}
+\newcommand{\professor}{Prof. Adriano Baião}
+\newcommand{\instituicao}{NOME DA INSTITUIÇÃO}
+\newcommand{\cidade}{Cidade}
+\newcommand{\ano}{2026}
+
+% Estilo dos trechos de código
+\lstdefinelanguage{TypeScript}{
+  keywords={const,let,var,if,else,return,async,await,new,class,export,import,from,function,throw,try,catch,interface,extends,static},
+  sensitive=true,
+  comment=[l]{//},
+  morestring=[b]',
+  morestring=[b]",
+  morestring=[b]`
+}
+\lstset{
+  language=TypeScript,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries\color{blue!60!black},
+  commentstyle=\itshape\color{gray},
+  stringstyle=\color{red!50!black},
+  frame=single,
+  rulecolor=\color{gray!60},
+  breaklines=true,
+  columns=fullflexible,
+  showstringspaces=false,
+  captionpos=b,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {ã}{{\~a}}1 {õ}{{\~o}}1 {ç}{{\c{c}}}1 {ê}{{\^e}}1 {â}{{\^a}}1
+}
+\renewcommand{\lstlistingname}{Código}
+
+% Tabela do diagrama ER
+\tikzset{
+  tabela/.style={
+    rectangle split, rectangle split parts=2, draw, rounded corners=2pt,
+    text width=4.3cm, align=left, font=\small,
+    rectangle split part fill={gray!15,white}
+  },
+  rel/.style={draw, thick}
+}
+
+\begin{document}
+
+% ---------------------------------------------------------------
+% Capa
+% ---------------------------------------------------------------
+\begin{titlepage}
+  \centering
+  {\large \MakeUppercase{\instituicao}\par}
+  \vspace{0.5cm}
+  {\large \disciplina\par}
+  \vspace{3cm}
+  {\large \MakeUppercase{\aluna}\par}
+  \vfill
+  {\Large\bfseries API REST PARA GESTÃO DE USUÁRIOS E PRODUTOS\\[0.3cm]
+   COM NODE.JS, TYPESCRIPT E TYPEORM\par}
+  \vspace{0.8cm}
+  {\large Relatório do Projeto Final\par}
+  \vfill
+  \begin{flushright}
+    \begin{minipage}{0.55\textwidth}
+      \singlespacing\small
+      Relatório apresentado à disciplina \disciplina, ministrada pelo \professor,
+      como requisito parcial para aprovação.
+    \end{minipage}
+  \end{flushright}
+  \vfill
+  {\large \cidade\par}
+  {\large \ano\par}
+\end{titlepage}
+
+% ---------------------------------------------------------------
+% Resumo
+% ---------------------------------------------------------------
+\section*{Resumo}
+\addcontentsline{toc}{section}{Resumo}
+
+Este relatório descreve o desenvolvimento de uma API REST construída em Node.js
+com TypeScript, Express e TypeORM sobre um banco de dados MySQL. A aplicação
+mantém o cadastro de usuários e de suas situações, de produtos, das categorias
+de produto e das situações de produto, seguindo o modelo entidade-relacionamento
+definido para a disciplina. A estrutura do banco foi criada e evoluída
+exclusivamente por meio de \textit{migrations}, e os dados iniciais são inseridos
+por \textit{seeds}. Sobre esse modelo foram implementadas as operações de
+cadastro, consulta, edição e exclusão de cada recurso, a validação das
+requisições com Yup, a paginação dos resultados, a autenticação por
+\textit{JSON Web Token} e a recuperação de senha por e-mail. As 33 rotas da API
+foram verificadas no Postman ao final do projeto.
+
+\vspace{0.3cm}
+\noindent\textbf{Palavras-chave:} API REST. Node.js. TypeScript. TypeORM. MySQL.
+
+\newpage
+\tableofcontents
+\newpage
+
+% ---------------------------------------------------------------
+\section{Introdução}
+% ---------------------------------------------------------------
+
+Aplicações web modernas costumam separar a interface do usuário da camada que
+guarda e processa os dados. Essa camada, o \textit{back-end}, expõe os dados por
+meio de uma API, que pode ser consumida por um site, por um aplicativo móvel ou
+por outro sistema. O padrão REST organiza essa comunicação em recursos acessados
+por endereços HTTP, e cada operação é indicada pelo método da requisição
+(GET, POST, PUT e DELETE).
+
+O projeto apresentado neste relatório foi desenvolvido ao longo das aulas da
+disciplina e resultou em uma API para a gestão de usuários e de produtos. O
+objetivo foi praticar as etapas de construção de um \textit{back-end} completo:
+a modelagem do banco de dados a partir de um diagrama, o controle das alterações
+de estrutura com \textit{migrations}, a criação das rotas, a validação dos dados
+recebidos e a proteção de rotas por autenticação.
+
+O restante do texto está organizado da seguinte forma. A
+Seção~\ref{sec:tecnologias} apresenta as tecnologias utilizadas. A
+Seção~\ref{sec:arquitetura} descreve a organização do código, e a
+Seção~\ref{sec:banco} detalha o banco de dados. As Seções~\ref{sec:rotas}
+e~\ref{sec:funcionalidades} tratam das rotas e das funcionalidades
+implementadas. A Seção~\ref{sec:testes} relata os testes, a
+Seção~\ref{sec:dificuldades} discute as dificuldades encontradas e a
+Seção~\ref{sec:conclusao} traz as considerações finais.
+
+% ---------------------------------------------------------------
+\section{Tecnologias utilizadas}
+\label{sec:tecnologias}
+% ---------------------------------------------------------------
+
+O servidor foi escrito em TypeScript e executado no Node.js, versão~20. O
+TypeScript acrescenta tipagem estática ao JavaScript, o que permite encontrar
+erros ainda na compilação; o código-fonte, em \texttt{src}, é compilado para
+JavaScript na pasta \texttt{dist}. O compilador foi configurado em modo
+estrito, incluindo a opção \texttt{exactOptionalPropertyTypes}, que influenciou
+algumas decisões de implementação discutidas na Seção~\ref{sec:dificuldades}.
+
+O Express~5 foi usado como servidor HTTP e para a definição das rotas. O acesso
+ao MySQL é feito pelo TypeORM, um mapeador objeto-relacional que representa
+cada tabela como uma classe (entidade) e oferece \textit{migrations} e
+repositórios para consulta. As demais bibliotecas estão resumidas na
+Tabela~\ref{tab:bibliotecas}.
+
+\begin{table}[H]
+  \centering
+  \caption{Bibliotecas de apoio utilizadas no projeto}
+  \label{tab:bibliotecas}
+  \small
+  \begin{tabularx}{\textwidth}{l l X}
+    \toprule
+    \textbf{Biblioteca} & \textbf{Versão} & \textbf{Finalidade} \\
+    \midrule
+    mysql2       & 3    & Driver de conexão com o MySQL \\
+    Yup          & 1.7  & Validação dos dados recebidos nas requisições \\
+    bcryptjs     & 3    & Geração e comparação de \textit{hashes} de senha \\
+    jsonwebtoken & 9    & Emissão e verificação dos tokens de acesso \\
+    Nodemailer   & 10   & Envio do e-mail de recuperação de senha \\
+    slugify      & 1.6  & Geração do \textit{slug} dos produtos \\
+    cors         & 2.8  & Liberação de requisições de outras origens \\
+    dotenv       & 17   & Leitura das configurações do arquivo \texttt{.env} \\
+    concurrently & 10   & Execução simultânea da compilação e do servidor \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Durante o desenvolvimento, as rotas foram testadas no Postman, e o envio de
+e-mails foi verificado no Mailtrap, um servidor SMTP de testes que recebe as
+mensagens sem entregá-las a destinatários reais.
+
+% ---------------------------------------------------------------
+\section{Organização do código}
+\label{sec:arquitetura}
+% ---------------------------------------------------------------
+
+O código foi dividido em pastas de acordo com a responsabilidade de cada parte.
+O arquivo \texttt{index.ts} cria a aplicação Express, ativa a leitura de JSON, o
+CORS e um registro simples de cada requisição no terminal, associa os
+controladores aos seus endereços e só começa a aceitar conexões depois que a
+ligação com o banco de dados é estabelecida. A configuração dessa ligação fica
+em \texttt{data-source.ts}, que lê os dados de acesso do arquivo \texttt{.env}
+e indica as entidades e o local das \textit{migrations}.
+
+A pasta \texttt{entity} contém as cinco entidades do modelo. A pasta
+\texttt{migration} reúne as alterações de estrutura do banco, e a pasta
+\texttt{seeds} guarda os cadastros iniciais, executados em ordem pelo script
+\texttt{run-seeds.ts}. As rotas estão em \texttt{controllers}, um arquivo por
+recurso. Regras reutilizadas por mais de um controlador foram isoladas em
+\texttt{services}: o \texttt{AuthServices} realiza o login e emite o token, e o
+\texttt{PaginationServices} implementa a paginação de forma genérica. Por fim,
+a pasta \texttt{middleweres} contém a função \texttt{verifyToken}, que protege
+as rotas de usuários.
+
+% ---------------------------------------------------------------
+\section{Banco de dados}
+\label{sec:banco}
+% ---------------------------------------------------------------
+
+O banco de dados segue o diagrama definido para a disciplina e é composto por
+cinco tabelas de negócio, apresentadas na Figura~\ref{fig:der}. Há ainda a
+tabela \texttt{migrations}, criada pelo próprio TypeORM para registrar quais
+\textit{migrations} já foram aplicadas. Todas as tabelas possuem uma chave
+primária numérica autoincrementada e as colunas \texttt{createdAt} e
+\texttt{updatedAt}, preenchidas automaticamente pelo banco.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[node distance=1.6cm]
+    % Linha de cima: situações e usuários
+    \node[tabela] (sit) {\textbf{situations}
+      \nodepart{two} id (PK)\\ nameSituation (único)\\ createdAt\\ updatedAt};
+    \node[tabela, right=3.2cm of sit] (usr) {\textbf{users}
+      \nodepart{two} id (PK)\\ name\\ email (único)\\ password\\
+      recoverPassword (único)\\ \textbf{situationId (FK)}\\ createdAt\\ updatedAt};
+
+    % Linha de baixo: categorias, produtos e situações de produto
+    \node[tabela, below=2.2cm of sit.south west, anchor=north west, xshift=-1.2cm] (cat) {\textbf{product\_categories}
+      \nodepart{two} id (PK)\\ name\\ createdAt\\ updatedAt};
+    \node[tabela, right=of cat] (prd) {\textbf{products}
+      \nodepart{two} id (PK)\\ name\\ slug (único)\\ description (LONGTEXT)\\
+      price (DECIMAL 10,2)\\ \textbf{productSituationId (FK)}\\
+      \textbf{productCategoryId (FK)}\\ createdAt\\ updatedAt};
+    \node[tabela, right=of prd] (pst) {\textbf{product\_situations}
+      \nodepart{two} id (PK)\\ name\\ createdAt\\ updatedAt};
+
+    % Relacionamentos 1:N
+    \draw[rel] (sit.east) -- node[pos=0.08, above]{1} node[pos=0.92, above]{N} (sit.east -| usr.west);
+    \draw[rel] (cat.east) -- node[pos=0.15, above]{1} node[pos=0.85, above]{N} (cat.east -| prd.west);
+    \draw[rel] (pst.west) -- node[pos=0.15, above]{1} node[pos=0.85, above]{N} (pst.west -| prd.east);
+  \end{tikzpicture}%
+  }
+  \caption{Diagrama entidade-relacionamento do banco de dados (a tabela
+  \texttt{migrations} foi omitida)}
+  \label{fig:der}
+\end{figure}
+
+Os relacionamentos são todos do tipo um para muitos. Uma situação pode estar
+associada a vários usuários, por meio da coluna \texttt{users.situationId}, e
+cada produto pertence a uma situação de produto e a uma categoria, indicadas
+por \texttt{productSituationId} e \texttt{productCategoryId}. As três chaves
+estrangeiras foram criadas com exclusão em cascata. Além das chaves, o banco
+garante a unicidade do nome da situação, do e-mail do usuário, da chave de
+recuperação de senha e do \textit{slug} do produto. A descrição do produto usa
+o tipo \texttt{LONGTEXT}, e o preço é armazenado como \texttt{DECIMAL(10,2)},
+com duas casas decimais.
+
+\subsection{Evolução por migrations}
+
+Nenhuma tabela foi criada ou alterada manualmente. Cada mudança de estrutura
+corresponde a uma \textit{migration}, uma classe com um método \texttt{up},
+que aplica a alteração, e um método \texttt{down}, que a desfaz. A
+Tabela~\ref{tab:migrations} mostra a sequência aplicada.
+
+\begin{table}[H]
+  \centering
+  \caption{Migrations do projeto, na ordem de execução}
+  \label{tab:migrations}
+  \small
+  \begin{tabularx}{\textwidth}{c l X}
+    \toprule
+    \textbf{Nº} & \textbf{Migration} & \textbf{Alteração} \\
+    \midrule
+    1  & CreateSituationsTable            & Cria \texttt{situations} \\
+    2  & CreateUsersTable                 & Cria \texttt{users} e a chave para \texttt{situations} \\
+    3  & CreateProductSituationsTable     & Cria \texttt{product\_situations} \\
+    4  & CreateProductCategoriesTable     & Cria \texttt{product\_categories} \\
+    5  & CreateProductsTable              & Cria \texttt{products} e suas duas chaves estrangeiras \\
+    6  & AddUniqueToNameSituation         & Torna único o nome da situação \\
+    7  & AddPasswordToUsers               & Adiciona a senha do usuário \\
+    8  & AddSlugToProducts                & Adiciona o \textit{slug} único do produto \\
+    9  & AddDescriptionAndPriceToProducts & Adiciona descrição e preço \\
+    10 & AddRecoverPasswordToUsers        & Adiciona a chave de recuperação de senha \\
+    11 & AdjustTablesToDiagram            & Ajusta o banco ao diagrama final \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+A última \textit{migration} reúne os ajustes necessários para que o banco
+correspondesse exatamente ao diagrama: a coluna \texttt{situation\_id} foi
+renomeada para \texttt{situationId}, a descrição do produto passou de
+\texttt{TEXT} para \texttt{LONGTEXT}, e as colunas \texttt{password} e
+\texttt{slug} voltaram a ser obrigatórias. O histórico do banco registra também
+uma \textit{migration} vazia, criada por engano durante as aulas, que não
+altera nenhuma tabela.
+
+% ---------------------------------------------------------------
+\section{Rotas da API}
+\label{sec:rotas}
+% ---------------------------------------------------------------
+
+A API atende no endereço \texttt{http://localhost:8080} e possui 33 rotas.
+Os quatro recursos de cadastro (\texttt{/situations},
+\texttt{/product-situations}, \texttt{/product-categories} e
+\texttt{/products}) seguem o mesmo padrão de cinco rotas, mostrado na
+Tabela~\ref{tab:crud}. A listagem aceita os parâmetros \texttt{page} e
+\texttt{limit} e retorna os registros do mais recente para o mais antigo. No
+caso dos produtos, a listagem e a visualização trazem também a situação e a
+categoria de cada produto.
+
+\begin{table}[H]
+  \centering
+  \caption{Rotas padrão de cada recurso de cadastro}
+  \label{tab:crud}
+  \small
+  \begin{tabularx}{\textwidth}{l l X}
+    \toprule
+    \textbf{Método} & \textbf{Endereço} & \textbf{Operação} \\
+    \midrule
+    GET    & \texttt{/recurso?page=1\&limit=10} & Lista paginada \\
+    GET    & \texttt{/recurso/:id}              & Visualiza um registro \\
+    POST   & \texttt{/recurso}                  & Cadastra \\
+    PUT    & \texttt{/recurso/:id}              & Edita \\
+    DELETE & \texttt{/recurso/:id}              & Remove \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+As rotas de usuários seguem o mesmo padrão, com uma rota adicional,
+\texttt{PUT /users/:id/password}, que altera somente a senha. A edição comum de
+usuário ignora o campo de senha, de modo que a senha só pode ser trocada por
+essa rota ou pelo fluxo de recuperação. Todas as rotas de \texttt{/users}
+exigem autenticação. As rotas restantes, ligadas à autenticação, estão na
+Tabela~\ref{tab:auth}.
+
+\begin{table}[H]
+  \centering
+  \caption{Rotas de autenticação e recuperação de senha}
+  \label{tab:auth}
+  \small
+  \begin{tabularx}{\textwidth}{l l c X}
+    \toprule
+    \textbf{Método} & \textbf{Endereço} & \textbf{Token} & \textbf{Operação} \\
+    \midrule
+    POST & \texttt{/}                           & não & Login; retorna o token \\
+    GET  & \texttt{/validate-token}             & sim & Verifica se o token é válido \\
+    POST & \texttt{/new-users}                  & não & Cadastro público de usuário \\
+    POST & \texttt{/recover-password}           & não & Gera a chave e envia o e-mail \\
+    POST & \texttt{/validate-recover-password}  & não & Confere a chave de recuperação \\
+    PUT  & \texttt{/update-password}            & não & Grava a nova senha \\
+    GET  & \texttt{/test-connection}            & não & Teste de conexão do front-end \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------
+\section{Funcionalidades implementadas}
+\label{sec:funcionalidades}
+% ---------------------------------------------------------------
+
+\subsection{Validação e registros duplicados}
+
+Antes de gravar qualquer dado, as rotas de cadastro e edição validam o corpo da
+requisição com um esquema do Yup. São verificados campos obrigatórios, tamanhos
+mínimo e máximo de texto, formato de e-mail, números positivos e, no preço, o
+limite de duas casas decimais. A validação é feita com a opção
+\texttt{abortEarly: false}, para que todos os erros sejam devolvidos de uma vez,
+com o status HTTP~400.
+
+Em seguida, a API procura um registro que já use o mesmo valor em um campo
+único, como o e-mail do usuário ou o \textit{slug} do produto. Se encontrar,
+responde com erro~400 em vez de deixar o banco recusar a operação. Na edição,
+a busca exclui o próprio registro com o operador \texttt{Not} do TypeORM, para
+que um registro possa ser salvo sem alterar esse campo.
+
+\subsection{Paginação}
+
+A paginação foi implementada uma única vez no \texttt{PaginationServices} e
+reaproveitada por todas as listagens. O serviço recebe o repositório, a página,
+o limite de registros, a ordenação e, opcionalmente, as relações a carregar, e
+retorna os dados junto com a página atual, a última página e o total de
+registros. Uma página inexistente gera um erro com o número de páginas
+disponíveis. O Código~\ref{lst:paginacao} mostra a consulta principal.
+
+\begin{lstlisting}[caption={Consulta paginada no PaginationServices},label={lst:paginacao}]
+const offset = (page - 1) * limit;
+
+const data = await repository.find({
+    take: limit,
+    skip: offset,
+    order,
+    relations,
+});
+\end{lstlisting}
+
+\subsection{Slug dos produtos}
+
+Cada produto possui um \textit{slug}, uma versão do nome própria para endereços
+web. O texto informado é convertido pela biblioteca slugify para letras
+minúsculas, sem acentos e com hífens no lugar dos espaços; por exemplo,
+``Curso de TypeScript'' é gravado como \texttt{curso-de-typescript}. A
+verificação de duplicidade é feita depois da conversão.
+
+\subsection{Armazenamento das senhas}
+
+As senhas nunca são gravadas em texto puro. A entidade \texttt{User} declara um
+método executado automaticamente pelo TypeORM antes de inserir ou atualizar um
+usuário, que substitui a senha pelo seu \textit{hash} bcrypt
+(Código~\ref{lst:hash}). Como esse método também é chamado em atualizações que
+não alteram a senha, ele verifica se o valor já é um \textit{hash}, cujo prefixo
+é \texttt{\$2}, para não criptografá-lo novamente. No login, a senha digitada é
+comparada ao \textit{hash} pelo método \texttt{comparePassword}.
+
+\begin{lstlisting}[caption={Criptografia da senha na entidade User},label={lst:hash}]
+@BeforeInsert()
+@BeforeUpdate()
+async hashPassword(): Promise<void> {
+    if (this.password && !this.password.startsWith('$2')) {
+        this.password = await bcrypt.hash(this.password, 10);
+    }
+}
+\end{lstlisting}
+
+\subsection{Autenticação com JWT}
+
+Quando o e-mail e a senha estão corretos, o \texttt{AuthServices} emite um
+\textit{JSON Web Token} assinado com a chave \texttt{JWT\_SECRET}, definida no
+arquivo \texttt{.env}, e válido por uma hora. O cliente deve enviar esse token
+no cabeçalho \texttt{Authorization}, no formato \texttt{Bearer <token>}. O
+\textit{middleware} \texttt{verifyToken} separa as duas partes do cabeçalho,
+confere o prefixo e valida a assinatura; se qualquer etapa falhar, a requisição
+é encerrada com o status~401. Quando o token é válido, o identificador do
+usuário fica disponível para a rota.
+
+\subsection{Recuperação de senha}
+
+A recuperação de senha ocorre em três etapas. Na primeira, a rota
+\texttt{/recover-password} gera uma chave aleatória de 64 caracteres
+hexadecimais com \texttt{crypto.randomBytes}, grava essa chave no usuário e
+envia, pelo Nodemailer, um e-mail com o link de redefinição em versão de texto
+e em HTML. O link contém o e-mail e a chave. Na segunda etapa, a rota
+\texttt{/validate-recover-password} confirma que a chave pertence ao e-mail
+informado, permitindo que o front-end exiba o formulário de nova senha. Na
+terceira, \texttt{/update-password} grava a nova senha e apaga a chave, que
+deixa de valer.
+
+\subsection{Seeds}
+
+O script \texttt{run-seeds.ts} insere os dados iniciais na ordem exigida pelas
+chaves estrangeiras: primeiro as situações e os usuários, depois as situações e
+as categorias de produto e, por último, os produtos. Cada \textit{seed}
+verifica se a tabela já possui registros e, nesse caso, não insere nada, o que
+permite executar o script mais de uma vez sem duplicar dados.
+
+% ---------------------------------------------------------------
+\section{Testes}
+\label{sec:testes}
+% ---------------------------------------------------------------
+
+As rotas foram testadas no Postman, em uma coleção organizada por recurso que
+usa a variável \texttt{\{\{host\}\}} para o endereço do servidor. Ao final do
+projeto, todas as 33 rotas foram executadas novamente, e os cenários
+verificados estão resumidos na Tabela~\ref{tab:testes}. Todos apresentaram o
+resultado esperado.
+
+\begin{table}[H]
+  \centering
+  \caption{Cenários verificados na revisão final}
+  \label{tab:testes}
+  \small
+  \begin{tabularx}{\textwidth}{X X}
+    \toprule
+    \textbf{Cenário} & \textbf{Resultado esperado} \\
+    \midrule
+    Ciclo completo de cadastro, listagem, visualização, edição e exclusão de
+    cada recurso & Status 201 ou 200 em cada etapa \\
+    Listagem de produtos & Situação e categoria junto de cada produto \\
+    Produto com \textit{slug} já existente & Status 400 com mensagem de duplicidade \\
+    Campo obrigatório ausente ou inválido & Status 400 com a lista de erros \\
+    Cadastro público seguido de login & Status 201 e, no login, status 200 com token \\
+    Rota de usuários sem token & Status 401 \\
+    Troca de senha seguida de login com a nova senha & Status 200 nas duas requisições \\
+    Recuperação de senha completa & E-mail enviado, chave validada, nova senha
+    gravada e chave apagada \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------
+\section{Dificuldades encontradas}
+\label{sec:dificuldades}
+% ---------------------------------------------------------------
+
+Parte das dificuldades esteve relacionada ao funcionamento das
+\textit{migrations}. Como o comando do TypeORM lê os arquivos já compilados da
+pasta \texttt{dist}, uma \textit{migration} recém-criada não era encontrada
+enquanto o projeto não fosse compilado, e o comando informava que não havia
+alterações pendentes. Em um caso mais sério, uma \textit{migration} foi
+executada antes de o arquivo ser salvo: o TypeORM a registrou como aplicada,
+mas a coluna não foi criada. A correção exigiu remover esse registro da tabela
+\texttt{migrations} e executá-la novamente. Desde então, as \textit{migrations}
+passaram a ser executadas pelo script \texttt{npm run migration:run}, que
+compila o projeto antes.
+
+Também se observou que reposicionar uma coluna com
+\texttt{MODIFY COLUMN \ldots\ AFTER} sem repetir a restrição \texttt{NOT NULL}
+faz o MySQL removê-la. Isso aconteceu com as colunas \texttt{password} e
+\texttt{slug}, corrigidas na última \textit{migration}.
+
+No código, a configuração estrita do TypeScript recusou a passagem de um
+parâmetro opcional para as relações da paginação, pois a opção
+\texttt{exactOptionalPropertyTypes} não permite enviar \texttt{undefined} a
+uma propriedade opcional. A solução foi declarar o parâmetro com valor padrão,
+\texttt{relations: string[] = []}. Outro problema foi a criptografia dupla das
+senhas: depois que o \textit{hash} passou a ser feito na entidade, os
+controladores continuavam criptografando a senha antes de salvá-la, e o login
+deixava de funcionar. O \textit{hash} foi mantido apenas na entidade, com a
+verificação descrita na Seção~\ref{sec:funcionalidades}.
+
+Por fim, houve dificuldades menores nos testes: corpos JSON sem vírgula entre
+os campos, duas rotas \texttt{PUT} com o mesmo caminho (o Express sempre
+executa a primeira) e a regra de URL do Yup, que não aceita
+\texttt{http://localhost} por exigir um domínio com ponto. Cada uma ajudou a
+entender melhor como o servidor interpreta as requisições.
+
+% ---------------------------------------------------------------
+\section{Considerações finais}
+\label{sec:conclusao}
+% ---------------------------------------------------------------
+
+O projeto resultou em uma API funcional que implementa o modelo de dados
+proposto, com as cinco tabelas e seus relacionamentos, as operações de cadastro
+de cada recurso, validação, paginação, autenticação por token e recuperação de
+senha por e-mail. O uso de \textit{migrations} desde o início mostrou-se
+importante: todo o histórico de alterações do banco ficou registrado e pode ser
+reproduzido em outro ambiente com um único comando.
+
+Como trabalhos futuros, podem ser citados a proteção das rotas de produtos por
+autenticação, a remoção do \textit{hash} da senha das respostas que retornam
+dados de usuário e a criação de testes automatizados para as rotas.
+
+% ---------------------------------------------------------------
+\section*{Referências}
+\addcontentsline{toc}{section}{Referências}
+% ---------------------------------------------------------------
+
+\singlespacing
+\begin{list}{}{\setlength{\leftmargin}{0pt}\setlength{\itemsep}{0.5em}}
+\item EXPRESS. \textbf{Express: Node.js web application framework}. Disponível em:
+  \url{https://expressjs.com/}. Acesso em: 1 dez. 2026.
+\item JONES, M.; BRADLEY, J.; SAKIMURA, N. \textbf{RFC 7519: JSON Web Token (JWT)}.
+  Internet Engineering Task Force, 2015. Disponível em:
+  \url{https://www.rfc-editor.org/rfc/rfc7519}. Acesso em: 1 dez. 2026.
+\item NODEMAILER. \textbf{Nodemailer documentation}. Disponível em:
+  \url{https://nodemailer.com/}. Acesso em: 1 dez. 2026.
+\item ORACLE. \textbf{MySQL 8.0 Reference Manual}. Disponível em:
+  \url{https://dev.mysql.com/doc/refman/8.0/en/}. Acesso em: 1 dez. 2026.
+\item TYPEORM. \textbf{TypeORM documentation}. Disponível em:
+  \url{https://typeorm.io/}. Acesso em: 1 dez. 2026.
+\item TYPESCRIPT. \textbf{TypeScript documentation}. Disponível em:
+  \url{https://www.typescriptlang.org/docs/}. Acesso em: 1 dez. 2026.
+\item YUP. \textbf{Yup: dead simple object schema validation}. Disponível em:
+  \url{https://github.com/jquense/yup}. Acesso em: 1 dez. 2026.
+\end{list}
+
+\end{document}

@@ -4,7 +4,6 @@ import { User } from '../entity/Users';
 import { PaginationServices } from '../services/PaginationServices';
 import * as yup from 'yup';
 import { Not } from 'typeorm';
-import bcrypt from 'bcryptjs';
 import { verifyToken } from '../middleweres/authMiddlewere';
 
 const router = express.Router();
@@ -61,8 +60,7 @@ router.post('/',verifyToken, async (req: Request, res: Response) => {
             return;
         }
 
-        //data.password = await bcrypt.hash(data.password, 10);
-
+        // A senha é criptografada pela entidade User (@BeforeInsert) antes de salvar
         const newUser = userRepository.create(data);
         await userRepository.save(newUser);
         res.status(201).json({
@@ -93,8 +91,8 @@ router.put('/:id/password',verifyToken, async (req: Request, res: Response) => {
             res.status(404).json({ message: 'Usuário não encontrado.' });
             return;
         }
-        // Criptografa a nova senha antes de salvar
-        //user.password = await bcrypt.hash(data.password, 10);
+        // A senha é criptografada pela entidade User (@BeforeUpdate) antes de salvar
+        user.password = data.password;
         await userRepository.save(user);
         res.status(200).json({
             message: 'Senha do usuário atualizada com sucesso.',

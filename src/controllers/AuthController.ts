@@ -61,7 +61,6 @@ router.post('/new-users', async (req: Request, res: Response) => {
             return;
         }
 
-        userRepository.create(data);
         const newUser = await userRepository.save(userRepository.create(data))
         res.status(201).json({
             message: 'Usuário criado com sucesso.',
@@ -214,7 +213,7 @@ router.put("/update-password", async (req: Request, res: Response) => {
             res.status(404).json({ message: 'A chave de recuperação é inválida.' });
             return;
         }   
-        data.recoveryPassword = null;
+        data.recoverPassword = null;
         userRepository.merge(user, data);
         await userRepository.save(user);
 

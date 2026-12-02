@@ -13,7 +13,7 @@ export class Products {
     @Column({ unique: true })
     slug!: string;
 
-    @Column("text")
+    @Column("longtext")
     description!: string;
 
     @Column("decimal", { precision: 10, scale: 2 })
