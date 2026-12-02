@@ -119,8 +119,75 @@ router.post("/recover-password", async (req: Request, res: Response) => {
     }
 });
 
+router.post("/validate-recover-password", async (req: Request, res: Response) => {
+    try {
+        var data = req.body;
+        const schema = yup.object().shape({
+            recoverPassword: yup.string().required('A chave é obrigatória.'),
+            email: yup.string().email('O campo email deve ser um email válido.').required('O campo email é obrigatório.'),
+        });
+        await schema.validate(data, { abortEarly: false });
 
+        const userRepository = AppDataSource.getRepository(User);
 
+        const user = await userRepository.findOneBy({ email: data.email, recoverPassword: data.recoverPassword });
+
+        if (!user) {
+            res.status(404).json({ message: 'A chave de recuperação é inválida.' });
+            return;
+        }
+
+        res.status(200).json({
+            message: 'A chave recuperar senha é válida',
+        });
+        return;
+
+    }catch (error: any) {
+        if (error instanceof yup.ValidationError) {
+            res.status(400).json({ message: error.errors });
+            return;
+        }
+        res.status(500).json({ message: 'Erro ao validar chave de recuperação.' });
+        return;
+    }
+});
+
+router.put("/update-password", async (req: Request, res: Response) => {
+    try {
+        var data = req.body;
+        const schema = yup.object().shape({
+            recoverPassword: yup.string().required('A chave é obrigatória.'),
+            email: yup.string().email('O campo email deve ser um email válido.').required('O campo email é obrigatório.'),
+            password: yup.string().required('O campo password é obrigatório.').min(6, 'O campo password deve ter no mínimo 6 caracteres.'),
+        });
+        await schema.validate(data, { abortEarly: false });
+
+        const userRepository = AppDataSource.getRepository(User);
+            
+        const user = await userRepository.findOneBy({ email: data.email, recoverPassword: data.recoverPassword });
+
+        if (!user) {
+            res.status(404).json({ message: 'A chave de recuperação é inválida.' });
+            return;
+        }   
+        data.recoveryPassword = null;
+        userRepository.merge(user, data);
+        await userRepository.save(user);
+
+        res.status(200).json({
+            message: 'Senha atualizada com sucesso.',
+        });
+        return;
+
+    }catch (error: any) {
+        if (error instanceof yup.ValidationError) {
+            res.status(400).json({ message: error.errors });
+            return;
+        }
+        res.status(500).json({ message: 'Erro ao atualizar senha.' });
+        return;
+    }
+});
 
 
 

@@ -59,7 +59,7 @@ router.post('/',verifyToken, async (req: Request, res: Response) => {
             return;
         }
 
-        data.password = await bcrypt.hash(data.password, 10);
+        //data.password = await bcrypt.hash(data.password, 10);
 
         const newUser = userRepository.create(data);
         await userRepository.save(newUser);
@@ -92,7 +92,7 @@ router.put('/:id/password',verifyToken, async (req: Request, res: Response) => {
             return;
         }
         // Criptografa a nova senha antes de salvar
-        user.password = await bcrypt.hash(data.password, 10);
+        //user.password = await bcrypt.hash(data.password, 10);
         await userRepository.save(user);
         res.status(200).json({
             message: 'Senha do usuário atualizada com sucesso.',
