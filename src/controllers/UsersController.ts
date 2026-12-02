@@ -15,7 +15,7 @@ router.get('/',verifyToken, async (req: Request, res: Response) => {
         const userRepository = AppDataSource.getRepository(User);
         const page = Number(req.query.page) || 1;
         const limit = Number(req.query.limit) || 10;
-        const result = await PaginationServices.paginate(userRepository, page, limit, { id: "DESC" });  
+        const result = await PaginationServices.paginate(userRepository, page, limit, { id: "DESC" }, ["situation"]);  
         res.status(200).json(result);
         return;
     } catch (error) {
@@ -28,7 +28,9 @@ router.get('/:id',verifyToken, async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const userRepository = AppDataSource.getRepository(User);
-        const user = await userRepository.findOneBy({ id: Number(id) });
+        const user = await userRepository.findOne({
+            relations: ["situation"],
+            where: { id: Number(id) }});
         if (!user) {
             res.status(404).json({ message: 'Usuário não encontrado.' });
             return;

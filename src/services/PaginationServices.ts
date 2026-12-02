@@ -6,7 +6,6 @@ interface paginationResult<T> {
     currentPage: number;
     lastPage: number;
     totalRecords: number;
-
 }
 
 export class PaginationServices<T> {
@@ -14,11 +13,8 @@ export class PaginationServices<T> {
         repository: Repository<T>,
         page: number = 1,
         limit: number = 10,
-        order:FindOptionsOrder<T> = {}
-
-        
-
-
+        order:FindOptionsOrder<T> = {},
+        relations: string[] = [],
     ): Promise<paginationResult<T>> {
         const totalRecords = await repository.count();
         const lastPage = Math.ceil(totalRecords / limit);
@@ -32,7 +28,8 @@ export class PaginationServices<T> {
         const data = await repository.find({
             take: limit,
             skip: offset,
-            order: order
+            order,
+            relations,
         });
 
         return {
