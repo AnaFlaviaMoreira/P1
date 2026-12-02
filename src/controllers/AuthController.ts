@@ -6,6 +6,7 @@ import { PaginationServices } from '../services/PaginationServices';
 import * as yup from 'yup';
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
+import { verifyToken } from '../middleweres/authMiddlewere';
 
 const router = express.Router();
 
@@ -30,6 +31,49 @@ router.post('/', async (req: Request, res: Response) => {
         res.status(401).json({ 
             message: error.message || 'Erro ao realizar login.' });
         return;
+    }
+});
+
+router.get('/validate-token', verifyToken, async (req: Request, res: Response) => {
+    res.status(200).json({ message: 'Token válido.',
+        user: (req as any).user
+        });
+});
+
+
+router.post('/new-users', async (req: Request, res: Response) => {
+    try {
+        var data = req.body;
+        const schema = yup.object().shape({
+            name: yup.string().required('O campo name é obrigatório.').min(3, 'O campo name deve ter no mínimo 3 caracteres.'),
+            email: yup.string().email('O email deve ser um email válido.').required('O campo email é obrigatório.'),
+            password: yup.string().required('O campo password é obrigatório.').min(6, 'O campo password deve ter no mínimo 6 caracteres.'),
+            situation: yup.number().required('O campo situation é obrigatório.').typeError('O campo situation deve ser um número.'),
+        });
+        await schema.validate(data, { abortEarly: false });
+        
+        const userRepository = AppDataSource.getRepository(User);
+        const existingUser = await userRepository.findOne({
+            where: { email: data.email }
+        });
+        if (existingUser) {
+            res.status(400).json({ message: 'Já existe um usuário cadastrado com este email.' });
+            return;
+        }
+
+        userRepository.create(data);
+        const newUser = await userRepository.save(userRepository.create(data))
+        res.status(201).json({
+            message: 'Usuário criado com sucesso.',
+            user: newUser
+        });
+        return;      
+    } catch (error: any) {
+        if (error instanceof yup.ValidationError) {
+            res.status(400).json({ message: error.errors });
+            return;
+        }
+        res.status(500).json({ message: 'Erro ao criar usuário.' });
     }
 });
 
