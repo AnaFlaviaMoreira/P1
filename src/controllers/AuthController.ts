@@ -5,6 +5,7 @@ import { User } from '../entity/Users';
 import { PaginationServices } from '../services/PaginationServices';
 import * as yup from 'yup';
 import crypto from 'crypto';
+import nodemailer from 'nodemailer';
 
 const router = express.Router();
 
@@ -53,10 +54,57 @@ router.post("/recover-password", async (req: Request, res: Response) => {
         user.recoverPassword = crypto.randomBytes(32).toString('hex');
         await userRepository.save(user);
 
-        res.status(200).json({
-            message: 'Link de recuperação de senha gerado com sucesso.',
-            urlRecoverPassword: `${data.urlRecoverPassword}?email=${data.email}&key=${user.recoverPassword}`,
-            key: user.recoverPassword,
+        const transporter = nodemailer.createTransport({
+            host: process.env.EMAIL_HOST,
+            port: Number(process.env.EMAIL_PORT),
+            secure: false,
+            auth: {
+                user: process.env.EMAIL_USER,
+                pass: process.env.EMAIL_PASS,
+            },
+        });
+
+        // Link que o usuário vai clicar para criar a nova senha
+        const linkRecoverPassword = `${data.urlRecoverPassword}?email=${data.email}&key=${user.recoverPassword}`;
+
+        // Criar a variável com o conteúdo do e-mail
+        var message_content = {
+            from: process.env.EMAIL_FROM,
+            to: data.email,
+            subject: "Recuperar Senha",
+            // Conteúdo do e-mail somente texto
+            text: `Prezado(a) ${user.name}\n\n` +
+                `Informamos que a sua solicitação de alteração de senha foi recebida com sucesso.\n\n` +
+                `Clique ou copie o link para criar uma nova senha em nosso sistema:\n` +
+                `${linkRecoverPassword}\n\n` +
+                `Esta mensagem foi enviada a você pela empresa ${process.env.APP}.\n\n` +
+                `Você está recebendo porque está cadastrado no banco de dados da empresa ${process.env.APP}. ` +
+                `Nenhum e-mail enviado pela empresa ${process.env.APP} tem arquivos anexados ou solicita ` +
+                `o preenchimento de senhas e informações cadastrais.\n\n`,
+            // Conteúdo do e-mail com HTML
+            html: `Prezado(a) ${user.name}<br><br>` +
+                `Informamos que a sua solicitação de alteração de senha foi recebida com sucesso.<br><br>` +
+                `Clique no link para criar uma nova senha em nosso sistema:<br>` +
+                `<a href='${linkRecoverPassword}'>${linkRecoverPassword}</a><br><br>` +
+                `Esta mensagem foi enviada a você pela empresa ${process.env.APP}.<br><br>` +
+                `Você está recebendo porque está cadastrado no banco de dados da empresa ${process.env.APP}. ` +
+                `Nenhum e-mail enviado pela empresa ${process.env.APP} tem arquivos anexados ou solicita ` +
+                `o preenchimento de senhas e informações cadastrais.<br><br>`,
+        };
+
+        transporter.sendMail(message_content, (error) => {
+            if (error) {
+                console.log('Erro ao enviar email: ' + error.message);
+                res.status(400).json({
+                    message: `E-mail não enviado, tente novamente ou contate ${process.env.EMAIL_ADM}`,
+                });
+                return;
+            }
+
+            res.status(200).json({
+                message: 'Enviado e-mail com instruções para recuperar a senha. Acesse a sua caixa de e-mail!',
+                urlRecoverPassword: linkRecoverPassword,
+            });
         });
         return;
 

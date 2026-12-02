@@ -94,3 +94,10 @@ npm i jsonwebtoken
 -----
 Instalar os tipos do jsonwebtoken.
 npm i --save-dev @types/jsonwebtoken
+
+
+-----
+Instalar modulo email
+npm i nodemailer
+
+npm i --save-dev @types/nodemailer
